@@ -1,0 +1,615 @@
+-- 1. INSERT_TAIKHOAN
+CREATE OR REPLACE PROCEDURE INSERT_TAIKHOAN(
+    PAR_MANV IN NUMBER,
+    PAR_MAKH IN NUMBER,
+    PAR_USERNAME IN VARCHAR2,
+    PAR_PASSWORD IN VARCHAR2,
+    MATK_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO TAI_KHOAN (MA_NV, MA_KH, USERNAME, PASSWORD_HASH, TRANG_THAI)
+    VALUES (PAR_MANV, PAR_MAKH, PAR_USERNAME, PAR_PASSWORD, 'Hoat dong')
+    RETURNING MA_TK INTO MATK_OUT;
+    COMMIT;
+END;
+/
+
+-- 2. DANG_NHAP_HE_THONG
+CREATE OR REPLACE PROCEDURE DANG_NHAP_HE_THONG(
+    PAR_USERNAME IN VARCHAR2,
+    PAR_PASSWORD IN VARCHAR2,
+    TOKEN_OUT OUT VARCHAR2,
+    MATK_OUT OUT NUMBER
+) IS
+    v_matk NUMBER;
+BEGIN
+    SELECT MA_TK INTO v_matk
+    FROM TAI_KHOAN
+    WHERE USERNAME = PAR_USERNAME AND PASSWORD_HASH = PAR_PASSWORD;
+    
+    MATK_OUT := v_matk;
+    TOKEN_OUT := SYS_GUID();
+    
+    INSERT INTO ACCOUNT_TOKEN (MA_TK, TOKEN_VALUE, THOI_GIAN_HET_HAN)
+    VALUES (v_matk, TOKEN_OUT, SYSTIMESTAMP + INTERVAL '1' DAY);
+    COMMIT;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        MATK_OUT := NULL;
+        TOKEN_OUT := NULL;
+END;
+/
+
+-- 3. INSERT_NHANVIEN
+CREATE OR REPLACE PROCEDURE INSERT_NHANVIEN(
+    PAR_MACN IN NUMBER,
+    PAR_HOTEN IN NVARCHAR2,
+    PAR_NGAYSINH IN DATE,
+    PAR_CCCD IN VARCHAR2,
+    PAR_SDT IN VARCHAR2,
+    PAR_EMAIL IN VARCHAR2,
+    PAR_LUONG IN NUMBER,
+    MANV_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO NHAN_VIEN (MA_CN, HO_TEN, NGAY_SINH, CCCD, SDT, EMAIL, LUONG_CO_BAN, TRANG_THAI)
+    VALUES (PAR_MACN, PAR_HOTEN, PAR_NGAYSINH, PAR_CCCD, PAR_SDT, PAR_EMAIL, PAR_LUONG, 'Dang lam viec')
+    RETURNING MA_NV INTO MANV_OUT;
+    COMMIT;
+END;
+/
+
+-- 4. INSERT_CALAMVIEC
+CREATE OR REPLACE PROCEDURE INSERT_CALAMVIEC(
+    PAR_TENCA IN NVARCHAR2,
+    PAR_GIOBATDAU IN TIMESTAMP,
+    PAR_GIOKETTHUC IN TIMESTAMP,
+    MACA_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO CA_LAM_VIEC (TEN_CA, GIO_BAT_DAU, GIO_KET_THUC)
+    VALUES (PAR_TENCA, PAR_GIOBATDAU, PAR_GIOKETTHUC)
+    RETURNING MA_CA INTO MACA_OUT;
+    COMMIT;
+END;
+/
+
+-- 5. INSERT_LICHLAMVIEC
+CREATE OR REPLACE PROCEDURE INSERT_LICHLAMVIEC(
+    PAR_MANV IN NUMBER,
+    PAR_MACA IN NUMBER,
+    PAR_MACN IN NUMBER,
+    PAR_NGAYLAM IN DATE,
+    MALLV_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO LICH_LAM_VIEC (MA_NV, MA_CA, MA_CN, NGAY_LAM)
+    VALUES (PAR_MANV, PAR_MACA, PAR_MACN, PAR_NGAYLAM)
+    RETURNING MA_LLV INTO MALLV_OUT;
+    COMMIT;
+END;
+/
+
+-- 6. CHAM_CONG_VAO
+CREATE OR REPLACE PROCEDURE CHAM_CONG_VAO(
+    PAR_MALLV IN NUMBER,
+    PAR_MANV IN NUMBER,
+    PAR_GIOVAO IN TIMESTAMP,
+    MACC_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO CHAM_CONG (MA_LLV, MA_NV, GIO_VAO_THUC_TE, TRANG_THAI)
+    VALUES (PAR_MALLV, PAR_MANV, PAR_GIOVAO, 'Chua duyet')
+    RETURNING MA_CC INTO MACC_OUT;
+    COMMIT;
+END;
+/
+
+-- 7. CHAM_CONG_RA
+CREATE OR REPLACE PROCEDURE CHAM_CONG_RA(
+    PAR_MALLV IN NUMBER,
+    PAR_MANV IN NUMBER,
+    PAR_GIORA IN TIMESTAMP
+) IS
+BEGIN
+    UPDATE CHAM_CONG
+    SET GIO_RA_THUC_TE = PAR_GIORA
+    WHERE MA_LLV = PAR_MALLV AND MA_NV = PAR_MANV AND GIO_RA_THUC_TE IS NULL;
+    COMMIT;
+END;
+/
+
+-- 8. INSERT_KHACHHANG
+CREATE OR REPLACE PROCEDURE INSERT_KHACHHANG(
+    PAR_HOTEN IN NVARCHAR2,
+    PAR_SDT IN VARCHAR2,
+    PAR_DIACHI IN NVARCHAR2,
+    PAR_EMAIL IN VARCHAR2,
+    MAKH_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO KHACH_HANG (HO_TEN, SDT, DIA_CHI, EMAIL)
+    VALUES (PAR_HOTEN, PAR_SDT, PAR_DIACHI, PAR_EMAIL)
+    RETURNING MA_KH INTO MAKH_OUT;
+    COMMIT;
+END;
+/
+
+-- 9. INSERT_NHACUNGCAP
+CREATE OR REPLACE PROCEDURE INSERT_NHACUNGCAP(
+    PAR_TENNCC IN NVARCHAR2,
+    PAR_SDT IN VARCHAR2,
+    PAR_DIACHI IN NVARCHAR2,
+    MANCC_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO NHA_CUNG_CAP (TEN_NCC, SDT, DIA_CHI)
+    VALUES (PAR_TENNCC, PAR_SDT, PAR_DIACHI)
+    RETURNING MA_NCC INTO MANCC_OUT;
+    COMMIT;
+END;
+/
+
+-- 10. INSERT_LOAISANPHAM
+CREATE OR REPLACE PROCEDURE INSERT_LOAISANPHAM(
+    PAR_TENLSP IN NVARCHAR2,
+    PAR_MOTA IN NVARCHAR2,
+    MALSP_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO LOAI_SAN_PHAM (TEN_LSP, MO_TA)
+    VALUES (PAR_TENLSP, PAR_MOTA)
+    RETURNING MA_LSP INTO MALSP_OUT;
+    COMMIT;
+END;
+/
+
+-- 11. INSERT_SANPHAM
+CREATE OR REPLACE PROCEDURE INSERT_SANPHAM(
+    PAR_MALSP IN NUMBER,
+    PAR_TENSP IN NVARCHAR2,
+    PAR_DVT IN NVARCHAR2,
+    PAR_THOIGIANBH IN NUMBER,
+    PAR_COSERIAL IN NUMBER,
+    MASP_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO SAN_PHAM (MA_LSP, TEN_SP, DON_VI_TINH, THOI_GIAN_BH, CO_QUAN_LY_SERIAL)
+    VALUES (PAR_MALSP, PAR_TENSP, PAR_DVT, PAR_THOIGIANBH, PAR_COSERIAL)
+    RETURNING MA_SP INTO MASP_OUT;
+    COMMIT;
+END;
+/
+
+-- 12. INSERT_BIENTHE_SP
+CREATE OR REPLACE PROCEDURE INSERT_BIENTHE_SP(
+    PAR_MASP IN NUMBER,
+    PAR_TENBIENTHE IN NVARCHAR2,
+    PAR_GIABAN IN NUMBER,
+    MABIENTHE_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO BIEN_THE_SAN_PHAM (MA_SP, TEN_BIENTHE, GIA_BAN, TRANG_THAI)
+    VALUES (PAR_MASP, PAR_TENBIENTHE, PAR_GIABAN, 'Dang kinh doanh')
+    RETURNING MA_BIENTHE INTO MABIENTHE_OUT;
+    COMMIT;
+END;
+/
+
+-- 13. INSERT_DICHVU
+CREATE OR REPLACE PROCEDURE INSERT_DICHVU(
+    PAR_TENDV IN NVARCHAR2,
+    PAR_MOTA IN NVARCHAR2,
+    PAR_GIACUOC IN NUMBER,
+    MADV_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO DICH_VU (TEN_DV, MO_TA, GIA_CUOC)
+    VALUES (PAR_TENDV, PAR_MOTA, PAR_GIACUOC)
+    RETURNING MA_DV INTO MADV_OUT;
+    COMMIT;
+END;
+/
+
+-- 14. INSERT_PHIEUNHAP
+CREATE OR REPLACE PROCEDURE INSERT_PHIEUNHAP(
+    PAR_MANCC IN NUMBER,
+    PAR_MANV IN NUMBER,
+    PAR_MACN IN NUMBER,
+    PAR_GHICHU IN NVARCHAR2,
+    MAPN_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO PHIEU_NHAP (MA_NCC, MA_NV, MA_CN, GHI_CHU, TRANG_THAI)
+    VALUES (PAR_MANCC, PAR_MANV, PAR_MACN, PAR_GHICHU, 0)
+    RETURNING MA_PN INTO MAPN_OUT;
+    COMMIT;
+END;
+/
+
+-- 15. INSERT_CT_PHIEUNHAP
+CREATE OR REPLACE PROCEDURE INSERT_CT_PHIEUNHAP(
+    PAR_MAPN IN NUMBER,
+    PAR_MABIENTHE IN NUMBER,
+    PAR_SOLUONG IN NUMBER,
+    PAR_DONGIANHAP IN NUMBER
+) IS
+BEGIN
+    INSERT INTO CHI_TIET_PHIEU_NHAP (MA_PN, MA_BIENTHE, SO_LUONG, DON_GIA_NHAP)
+    VALUES (PAR_MAPN, PAR_MABIENTHE, PAR_SOLUONG, PAR_DONGIANHAP);
+    COMMIT;
+END;
+/
+
+-- 16. INSERT_KHUYENMAI
+CREATE OR REPLACE PROCEDURE INSERT_KHUYENMAI(
+    PAR_MALOAIKM IN NUMBER,
+    PAR_TENKM IN NVARCHAR2,
+    PAR_GIATRI IN NUMBER,
+    PAR_NGAYBD IN TIMESTAMP,
+    PAR_NGAYKT IN TIMESTAMP,
+    MAKM_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO KHUYEN_MAI (MA_LOAI_KM, TEN_KM, GIA_TRI, NGAY_BAT_DAU, NGAY_KET_THUC, TRANG_THAI)
+    VALUES (PAR_MALOAIKM, PAR_TENKM, PAR_GIATRI, PAR_NGAYBD, PAR_NGAYKT, 'Hieu luc')
+    RETURNING MA_KM INTO MAKM_OUT;
+    COMMIT;
+END;
+/
+
+-- 17. TAO_HOADON_MOI
+CREATE OR REPLACE PROCEDURE TAO_HOADON_MOI(
+    PAR_MAKH IN NUMBER,
+    PAR_MANV IN NUMBER,
+    PAR_MACN IN NUMBER,
+    MAHD_OUT OUT NUMBER
+) IS
+BEGIN
+    INSERT INTO HOA_DON (MA_KH, MA_NV, MA_CN, TRANG_THAI)
+    VALUES (PAR_MAKH, PAR_MANV, PAR_MACN, N'Cho thanh toan')
+    RETURNING MA_HD INTO MAHD_OUT;
+    COMMIT;
+END;
+/
+
+-- 18. INSERT_CT_HOADON
+CREATE OR REPLACE PROCEDURE INSERT_CT_HOADON(
+    PAR_MAHD IN NUMBER,
+    PAR_MABIENTHE IN NUMBER,
+    PAR_SERIAL IN VARCHAR2,
+    PAR_SOLUONG IN NUMBER,
+    PAR_DONGIA IN NUMBER
+) IS
+    v_masp NUMBER;
+BEGIN
+    SELECT MA_SP INTO v_masp FROM BIEN_THE_SAN_PHAM WHERE MA_BIENTHE = PAR_MABIENTHE;
+    
+    INSERT INTO CHI_TIET_HOA_DON (MA_HD, MA_SP, SERIAL_NUMBER, SO_LUONG, DON_GIA)
+    VALUES (PAR_MAHD, v_masp, PAR_SERIAL, PAR_SOLUONG, PAR_DONGIA);
+    COMMIT;
+END;
+/
+
+-- 19. AP_DUNG_KHUYENMAI
+CREATE OR REPLACE PROCEDURE AP_DUNG_KHUYENMAI(
+    PAR_MAHD IN NUMBER,
+    PAR_MAKM IN NUMBER,
+    SOTIENGIAM_OUT OUT NUMBER
+) IS
+    v_tongtien NUMBER;
+    v_giamgia NUMBER := 0;
+    v_loaikm VARCHAR2(100);
+    v_giatri NUMBER;
+BEGIN
+    SELECT SUM(THANH_TIEN) INTO v_tongtien FROM CHI_TIET_HOA_DON WHERE MA_HD = PAR_MAHD;
+    IF v_tongtien IS NULL THEN v_tongtien := 0; END IF;
+
+    SELECT LKM.TEN_LOAI_KM, KM.GIA_TRI INTO v_loaikm, v_giatri
+    FROM KHUYEN_MAI KM JOIN LOAI_KHUYEN_MAI LKM ON KM.MA_LOAI_KM = LKM.MA_LOAI_KM
+    WHERE KM.MA_KM = PAR_MAKM;
+
+    IF v_loaikm = 'Giam gia truc tiep' THEN
+        v_giamgia := v_giatri;
+    ELSIF v_loaikm = 'Giam %' THEN
+        v_giamgia := v_tongtien * (v_giatri / 100);
+    ELSE
+        v_giamgia := v_giatri;
+    END IF;
+
+    IF v_giamgia > v_tongtien THEN v_giamgia := v_tongtien; END IF;
+
+    SOTIENGIAM_OUT := v_giamgia;
+
+    UPDATE HOA_DON
+    SET MA_KM = PAR_MAKM,
+        GIAM_GIA = v_giamgia,
+        TONG_TIEN = v_tongtien,
+        THANH_TIEN = v_tongtien - v_giamgia
+    WHERE MA_HD = PAR_MAHD;
+    COMMIT;
+END;
+/
+
+-- 20. CHOT_THANH_TOAN
+CREATE OR REPLACE PROCEDURE CHOT_THANH_TOAN(
+    PAR_MAHD IN NUMBER,
+    PAR_PTTT IN NVARCHAR2,
+    THANHTIEN_OUT OUT NUMBER
+) IS
+    v_thanhtien NUMBER;
+BEGIN
+    SELECT THANH_TIEN INTO v_thanhtien FROM HOA_DON WHERE MA_HD = PAR_MAHD;
+    
+    UPDATE HOA_DON
+    SET TRANG_THAI = N'Da thanh toan',
+        PHUONG_THUC_TT = PAR_PTTT
+    WHERE MA_HD = PAR_MAHD;
+    
+    THANHTIEN_OUT := v_thanhtien;
+    COMMIT;
+END;
+/
+
+-- 21. INSERT_PHIEUDICHVU
+CREATE OR REPLACE PROCEDURE INSERT_PHIEUDICHVU(
+    PAR_MAKH IN NUMBER,
+    PAR_MOTA IN NVARCHAR2,
+    MAPSC_OUT OUT NUMBER
+) IS
+    v_mahd NUMBER;
+    v_mapdv NUMBER;
+BEGIN
+    -- Tao hoa don dich vu (Gia dinh MA_NV=1, MA_CN=1 de tranh loi constraints, nen dieu chinh tuy vao context he thong)
+    INSERT INTO HOA_DON (MA_KH, MA_NV, MA_CN, TRANG_THAI)
+    VALUES (PAR_MAKH, 1, 1, N'Cho thanh toan')
+    RETURNING MA_HD INTO v_mahd;
+
+    -- Tao phieu dich vu
+    INSERT INTO PHIEU_DICH_VU (MA_HD, TRANG_THAI)
+    VALUES (v_mahd, N'Dang xu ly')
+    RETURNING MA_PHIEU_DV INTO v_mapdv;
+
+    -- Tao phieu sua chua
+    INSERT INTO PHIEU_SUA_CHUA (MA_PHIEU_DV, MO_TA, TRANG_THAI)
+    VALUES (v_mapdv, PAR_MOTA, N'Dang xu ly')
+    RETURNING MA_PHIEU_SC INTO MAPSC_OUT;
+
+    COMMIT;
+END;
+/
+
+-- 22. INSERT_CT_SD_DICHVU
+CREATE OR REPLACE PROCEDURE INSERT_CT_SD_DICHVU(
+    PAR_MAPDV IN NUMBER,
+    PAR_MADV IN NUMBER,
+    PAR_MOTA IN NVARCHAR2,
+    PAR_PHIDV IN NUMBER
+) IS
+BEGIN
+    INSERT INTO CHI_TIET_SU_DUNG_DICH_VU (MA_PHIEU_DV, MA_DV, MO_TA, PHI_DICH_VU)
+    VALUES (PAR_MAPDV, PAR_MADV, PAR_MOTA, PAR_PHIDV);
+    COMMIT;
+END;
+/
+
+-- 23. INSERT_CT_SD_LINHKIEN
+CREATE OR REPLACE PROCEDURE INSERT_CT_SD_LINHKIEN(
+    PAR_MAPSC IN NUMBER,
+    PAR_MABIENTHE IN NUMBER,
+    PAR_SOLUONG IN NUMBER,
+    PAR_DONGIA IN NUMBER
+) IS
+    v_masp NUMBER;
+BEGIN
+    SELECT MA_SP INTO v_masp FROM BIEN_THE_SAN_PHAM WHERE MA_BIENTHE = PAR_MABIENTHE;
+    
+    INSERT INTO CHI_TIET_SU_DUNG_LINH_KIEN (MA_PHIEU_SC, MA_SP, MO_TA, SO_LUONG, DON_GIA)
+    VALUES (PAR_MAPSC, v_masp, NULL, PAR_SOLUONG, PAR_DONGIA);
+    COMMIT;
+END;
+/
+
+-- 24. THONGKE_DOANHTHU
+CREATE OR REPLACE PROCEDURE THONGKE_DOANHTHU(
+    PAR_THANG IN NUMBER,
+    PAR_NAM IN NUMBER,
+    PAR_MACN IN NUMBER,
+    CURSOR_OUT OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN CURSOR_OUT FOR
+    SELECT 
+        TRUNC(THOI_GIAN_LAP) AS NGAY,
+        SUM(TONG_TIEN) AS DOANH_THU,
+        SUM(THANH_TIEN) AS THUC_THU
+    FROM HOA_DON
+    WHERE EXTRACT(MONTH FROM THOI_GIAN_LAP) = PAR_THANG
+      AND EXTRACT(YEAR FROM THOI_GIAN_LAP) = PAR_NAM
+      AND MA_CN = PAR_MACN
+      AND TRANG_THAI = N'Da thanh toan'
+    GROUP BY TRUNC(THOI_GIAN_LAP)
+    ORDER BY TRUNC(THOI_GIAN_LAP);
+END;
+/
+
+-- 25. TOP_SP_BANCHAY
+CREATE OR REPLACE PROCEDURE TOP_SP_BANCHAY(
+    PAR_THANG IN NUMBER,
+    PAR_NAM IN NUMBER,
+    PAR_TOP_N IN NUMBER,
+    CURSOR_OUT OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN CURSOR_OUT FOR
+    SELECT * FROM (
+        SELECT 
+            SP.MA_SP, 
+            SP.TEN_SP, 
+            SUM(CT.SO_LUONG) AS TONG_SO_LUONG
+        FROM CHI_TIET_HOA_DON CT
+        JOIN HOA_DON HD ON CT.MA_HD = HD.MA_HD
+        JOIN SAN_PHAM SP ON CT.MA_SP = SP.MA_SP
+        WHERE EXTRACT(MONTH FROM HD.THOI_GIAN_LAP) = PAR_THANG
+          AND EXTRACT(YEAR FROM HD.THOI_GIAN_LAP) = PAR_NAM
+          AND HD.TRANG_THAI = N'Da thanh toan'
+        GROUP BY SP.MA_SP, SP.TEN_SP
+        ORDER BY TONG_SO_LUONG DESC
+    )
+    WHERE ROWNUM <= PAR_TOP_N;
+END;
+/
+
+-- 26. GET_KHACH_HANG_DETAIL
+CREATE OR REPLACE PROCEDURE GET_KHACH_HANG_DETAIL(
+    p_ma_kh IN NUMBER,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+    SELECT *
+    FROM KHACH_HANG
+    WHERE MA_KH = p_ma_kh;
+END;
+/
+
+-- 27. TRA_CUU_BAO_HANH_SERIAL
+CREATE OR REPLACE PROCEDURE TRA_CUU_BAO_HANH_SERIAL(
+    p_serial IN VARCHAR2,
+    p_cursor OUT SYS_REFCURSOR
+) IS
+BEGIN
+    OPEN p_cursor FOR
+    SELECT 
+        BH.MA_BH, 
+        BH.SERIAL_NUMBER, 
+        BH.MA_HD, 
+        BH.NGAY_BAT_DAU, 
+        BH.NGAY_KET_THUC, 
+        BH.TRANG_THAI,
+        HD.MA_KH,
+        KH.HO_TEN AS TEN_KHACH_HANG,
+        SP.TEN_SP
+    FROM BAO_HANH BH
+    JOIN HOA_DON HD ON BH.MA_HD = HD.MA_HD
+    LEFT JOIN KHACH_HANG KH ON HD.MA_KH = KH.MA_KH
+    LEFT JOIN CHI_TIET_HOA_DON CTHD ON HD.MA_HD = CTHD.MA_HD AND CTHD.SERIAL_NUMBER = BH.SERIAL_NUMBER
+    LEFT JOIN SAN_PHAM SP ON CTHD.MA_SP = SP.MA_SP
+    WHERE BH.SERIAL_NUMBER = p_serial;
+END;
+/
+-- 28. TINH_LUONG_NHAN_VIEN
+CREATE OR REPLACE PROCEDURE SP_TINH_LUONG_NHAN_VIEN (
+    -- Tham số đầu vào (IN)
+    p_ma_nv     IN NUMBER,
+    p_thang     IN NUMBER,
+    p_nam       IN NUMBER,
+    -- Tham số đầu ra (OUT) để trả kết quả
+    p_luong_cb  OUT NUMBER,
+    p_he_so     OUT NUMBER,
+    p_so_ca     OUT NUMBER,
+    p_so_tre    OUT NUMBER,
+    p_thuong    OUT NUMBER,
+    p_phat      OUT NUMBER,
+    p_tong_tien OUT NUMBER
+)
+IS    -- ═══════════════════════════════════════════════════
+    -- HẰNG SỐ CẤU HÌNH (có thể tuỳ chỉnh theo nghiệp vụ)    -- ═══════════════════════════════════════════════════
+    c_tong_ca_thang CONSTANT NUMBER := 26;      -- Số ca chuẩn/tháng (26 ngày công)
+    c_muc_thuong    CONSTANT NUMBER := 500000;   -- Thưởng chuyên cần: 500.000đ
+    c_muc_phat      CONSTANT NUMBER := 50000;    -- Phạt mỗi lần đi trễ: 50.000đ
+
+    v_trang_thai    NVARCHAR2(50);
+BEGIN    -- ═══════════════════════════════════════════════════
+    -- BƯỚC 1: Kiểm tra nhân viên tồn tại + đang làm việc    -- ═══════════════════════════════════════════════════
+    -- Lấy lương cơ bản và trạng thái từ bảng NHAN_VIEN
+    BEGIN
+        SELECT LUONG_CO_BAN, TRANG_THAI
+        INTO p_luong_cb, v_trang_thai
+        FROM NHAN_VIEN
+        WHERE MA_NV = p_ma_nv;
+        -- Kiểm tra NV có đang làm việc không
+        -- (TRANG_THAI default = 'Đã nghỉ việc', khi active = 'Đang làm việc')
+        IF v_trang_thai = N'Đã nghỉ việc' THEN
+            RAISE_APPLICATION_ERROR(-20081,
+                'Lỗi: Nhân viên mã ' || p_ma_nv || ' đã nghỉ việc, không thể tính lương.');
+        END IF;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20082,
+                'Lỗi: Không tìm thấy nhân viên với mã ' || p_ma_nv);
+    END;
+    -- ═══════════════════════════════════════════════════
+    -- BƯỚC 2: Đếm số ca đã làm + số lần đi trễ trong tháng
+    -- ═══════════════════════════════════════════════════
+    -- JOIN: LICH_LAM_VIEC (lịch) → CHAM_CONG (chấm công) qua MA_LLV
+    -- Chỉ đếm bản ghi CHAM_CONG có TRANG_THAI khác 'INACTIVE' (đã chấm công)
+    SELECT NVL(COUNT(*), 0),
+           NVL(SUM(CASE
+               WHEN c.GHI_CHU LIKE N'%Đi trễ%' THEN 1
+               ELSE 0
+           END), 0)
+    INTO p_so_ca, p_so_tre
+    FROM LICH_LAM_VIEC l
+    JOIN CHAM_CONG c ON l.MA_LLV = c.MA_LLV
+    WHERE l.MA_NV = p_ma_nv
+    AND EXTRACT(MONTH FROM l.NGAY_LAM) = p_thang
+    AND EXTRACT(YEAR FROM l.NGAY_LAM) = p_nam
+    AND c.TRANG_THAI != 'INACTIVE';
+   -- ═══════════════════════════════════════════════════
+    -- BƯỚC 3: Lấy hệ số lương từ phân quyền (Role Group)
+    -- ═══════════════════════════════════════════════════
+    -- Chuỗi JOIN: TAI_KHOAN → ACCOUNT_ASSIGN_ROLEGROUP → ROLE_GROUP
+    -- Lấy hệ số cao nhất nếu NV thuộc nhiều nhóm
+    BEGIN
+        SELECT MAX(rg.HE_SO_LUONG)
+        INTO p_he_so
+        FROM TAI_KHOAN tk
+        JOIN ACCOUNT_ASSIGN_ROLEGROUP ar ON tk.MA_TK = ar.MA_TK
+        JOIN ROLE_GROUP rg ON ar.MA_ROLEGRP = rg.MA_ROLEGRP
+        WHERE tk.MA_NV = p_ma_nv;
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            p_he_so := 1; -- Mặc định hệ số 1 nếu chưa gán role
+    END;
+    -- Đề phòng MAX() trả NULL (NV có TK nhưng chưa gán nhóm)
+    p_he_so := NVL(p_he_so, 1);
+    -- ═══════════════════════════════════════════════════
+    -- BƯỚC 4: Tính Thưởng chuyên cần + Phạt đi trễ
+    -- ═══════════════════════════════════════════════════
+    -- Thưởng chuyên cần: 500.000đ nếu cả tháng KHÔNG đi trễ lần nào
+    IF p_so_tre = 0 AND p_so_ca > 0 THEN
+        p_thuong := c_muc_thuong;
+    ELSE
+        p_thuong := 0;
+    END IF;
+
+    -- Phạt: 50.000đ × số lần đi trễ
+    p_phat := p_so_tre * c_muc_phat;
+    -- ═══════════════════════════════════════════════════
+    -- BƯỚC 5: Tính Tổng lương
+    -- ═══════════════════════════════════════════════════
+    -- Công thức: (Lương CB × Hệ số × Tỷ lệ ca) + Thưởng - Phạt
+    -- Tỷ lệ ca = Số ca thực làm / Số ca chuẩn tháng
+    p_tong_tien := (p_luong_cb * p_he_so * (p_so_ca / c_tong_ca_thang))
+                   + p_thuong
+                   - p_phat;
+
+    -- Chống lương âm (VD: phạt nhiều hơn lương)
+    IF p_tong_tien < 0 THEN
+        p_tong_tien := 0;
+    END IF;
+
+EXCEPTION
+    -- Cho phép lỗi tùy chỉnh (-20081, -20082) truyền qua
+    -- Bọc tất cả lỗi khác vào mã -20080
+    WHEN OTHERS THEN
+        IF SQLCODE NOT IN (-20081, -20082) THEN
+            RAISE_APPLICATION_ERROR(-20080,
+                'Lỗi hệ thống khi tính lương NV ' || p_ma_nv || ': ' || SQLERRM);
+        ELSE
+            RAISE;
+        END IF;
+END SP_TINH_LUONG_NHAN_VIEN;
+/
+
