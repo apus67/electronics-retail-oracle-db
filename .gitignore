@@ -1,0 +1,29 @@
+# Maven & Java build outputs
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE & editor files
+.idea/
+.vscode/
+*.iml
+nb-configuration.xml
+nbactions.xml
+
+# Local secrets & runtime configuration (NEVER commit)
+app/src/main/resources/application.properties
+application.properties
+.env
+*.env
+
+# Oracle logs, traces & wallets
+*.log
+*.trc
+*.trm
+wallet/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
